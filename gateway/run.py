@@ -1458,7 +1458,7 @@ class GatewayRunner:
             f"I'll respond to your message shortly."
         )
 
-        thread_meta = {"thread_id": event.source.thread_id} if event.source.thread_id else None
+        thread_meta = adapter._build_response_metadata(event)
         try:
             await adapter._send_with_retry(
                 chat_id=event.source.chat_id,

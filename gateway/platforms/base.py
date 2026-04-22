@@ -1585,7 +1585,7 @@ class BasePlatformAdapter(ABC):
                     self.name, cmd, session_key,
                 )
                 try:
-                    _thread_meta = {"thread_id": event.source.thread_id} if event.source.thread_id else None
+                    _thread_meta = self._build_response_metadata(event)
                     response = await self._message_handler(event)
                     if response:
                         await self._send_with_retry(
@@ -1681,7 +1681,7 @@ class BasePlatformAdapter(ABC):
         self._active_sessions[session_key] = interrupt_event
         
         # Start continuous typing indicator (refreshes every 2 seconds)
-        _thread_metadata = {"thread_id": event.source.thread_id} if event.source.thread_id else None
+        _thread_metadata = self._build_response_metadata(event)
         typing_task = asyncio.create_task(self._keep_typing(event.source.chat_id, metadata=_thread_metadata))
         
         try:
@@ -1917,7 +1917,7 @@ class BasePlatformAdapter(ABC):
             try:
                 error_type = type(e).__name__
                 error_detail = str(e)[:300] if str(e) else "no details available"
-                _thread_metadata = {"thread_id": event.source.thread_id} if event.source.thread_id else None
+                _thread_metadata = self._build_response_metadata(event)
                 await self.send(
                     chat_id=event.source.chat_id,
                     content=(
@@ -2008,6 +2008,12 @@ class BasePlatformAdapter(ABC):
             user_id_alt=user_id_alt,
             chat_id_alt=chat_id_alt,
         )
+
+    def _build_response_metadata(self, event: MessageEvent) -> Optional[Dict[str, Any]]:
+        """Build platform-specific metadata for replies to an incoming event."""
+        if event.source.thread_id:
+            return {"thread_id": event.source.thread_id}
+        return None
     
     @abstractmethod
     async def get_chat_info(self, chat_id: str) -> Dict[str, Any]:
